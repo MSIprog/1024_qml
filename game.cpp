@@ -55,39 +55,28 @@ void Game::setArea(QQmlEngine *a_engine, QQuickItem *a_area)
         return;
     m_maxScore = query.value(0).toInt();
     emit maxScoreChanged();
-
-    // для отладки
-    /*createItem({0, 0});
-    createItem({0, 1});
-    createItem({0, 2});
-    createItem({0, 3});
-    down();
-    mergeItems();*/
 }
 
 QColor Game::getItemColor(int a_power)
 {
-    static std::vector<QColor> palette = {
-        Qt::white,
-        Qt::darkGreen, // 2
-        Qt::darkBlue,
-        Qt::darkCyan,
-        Qt::blue,
-        Qt::magenta,
-        Qt::red,
-        Qt::darkYellow,
-        Qt::yellow,
-        Qt::green,
-        Qt::cyan // 1024
-    };
-    if (a_power < 0 || a_power > 10)
+    if (a_power < 1)
         return Qt::white;
-    return palette[a_power];
+    return QColor::fromHslF(((a_power + 3) % 10) / 10.0f, 0.7f, 0.6f);
 }
 
 QString Game::getItemText(int a_power)
 {
     return QString::number((int)qPow(2, a_power));
+}
+
+QColor Game::getBackgroundColor()
+{
+    return QColor("#F0F0F0");
+}
+
+QColor Game::getGridColor()
+{
+    return Qt::gray;
 }
 
 void Game::clear()
@@ -100,10 +89,14 @@ void Game::clear()
     }
     m_score = 0;
     emit scoreChanged();
-    m_errorCreatingItem = false;
 }
 
-bool Game::canMove(QPoint a_movement)
+bool Game::canMoveSomewhere()
+{
+    return canMove(QPoint(0, 1)) || canMove(QPoint(0, -1)) || canMove(QPoint(1, 0)) || canMove(QPoint(-1, 0));
+}
+
+bool Game::canMove(const QPoint &a_movement)
 {
     for (size_t i = 0; i < m_allItems.size(); i++)
     {
@@ -153,17 +146,11 @@ QQuickItem *Game::createItem()
         if (m_allItems[i].empty())
             freeCells.push_back(cellIndexToCoords(i));
     if (freeCells.empty())
-    {
-        m_errorCreatingItem = true;
         return nullptr;
-    }
     auto index = (size_t)QRandomGenerator::global()->bounded((int)freeCells.size());
-    return createItem(freeCells[index]);
-}
-
-bool Game::hasErrorCreatingItem()
-{
-    return m_errorCreatingItem;
+    // power = 1 (90%), power = 4 (10%)
+    int power = QRandomGenerator::global()->bounded(10) == 9 ? 2 : 1;
+    return createItem(freeCells[index], power);
 }
 
 bool Game::isVictory()
@@ -208,7 +195,7 @@ QAbstractItemModel *Game::getHighScores()
 
 // private:
 
-QQuickItem *Game::createItem(QPoint a_coords)
+QQuickItem *Game::createItem(const QPoint &a_coords, int a_power)
 {
     if (m_engine == nullptr)
         return nullptr;
@@ -218,19 +205,19 @@ QQuickItem *Game::createItem(QPoint a_coords)
         return nullptr;
     m_allItems[coordsToCellIndex(a_coords)].push_back(item);
     item->setParentItem(m_area);
-    setItemPower(item, 1);
+    setItemPower(item, a_power);
     setItemCoords(item, a_coords);
     component.completeCreate();
     return item;
 }
 
-void Game::setItemCoords(QQuickItem *a_item, QPoint a_coords)
+void Game::setItemCoords(QQuickItem *a_item, const QPoint &a_coords)
 {
     a_item->setProperty("row", a_coords.y());
     a_item->setProperty("column", a_coords.x());
 }
 
-QPoint Game::findNextCoords(QPoint a_coords, int a_power, QPoint a_movement)
+QPoint Game::findNextCoords(QPoint a_coords, int a_power, const QPoint &a_movement)
 {
     a_coords += a_movement;
     while (coordsAreValid(a_coords))
@@ -247,7 +234,7 @@ QPoint Game::findNextCoords(QPoint a_coords, int a_power, QPoint a_movement)
     return a_coords - a_movement;
 }
 
-void Game::moveItems(QPoint a_movement)
+void Game::moveItems(const QPoint &a_movement)
 {
     if (a_movement.x() != 0)
     {
@@ -323,7 +310,7 @@ QQuickItem *Game::getFrontItem(size_t a_cellIndex)
     return items.front();
 }
 
-QQuickItem *Game::getFrontItem(QPoint a_coords)
+QQuickItem *Game::getFrontItem(const QPoint &a_coords)
 {
     return getFrontItem(coordsToCellIndex(a_coords));
 }
@@ -334,7 +321,7 @@ bool Game::isFrontItem(QQuickItem *a_item)
     return getCellItems(coords).front() == a_item;
 }
 
-std::vector<QQuickItem *> &Game::getCellItems(QPoint a_coords)
+std::vector<QQuickItem *> &Game::getCellItems(const QPoint &a_coords)
 {
     return m_allItems[coordsToCellIndex(a_coords)];
 }

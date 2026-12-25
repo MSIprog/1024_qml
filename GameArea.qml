@@ -26,7 +26,7 @@ Rectangle {
             Rectangle {
                 width: gameArea.cellSize
                 height: width
-                color: "lightGray"
+                color: game != null ? game.getBackgroundColor() : "lightgray"
             }
         }
     }
@@ -35,10 +35,13 @@ Rectangle {
         id: arrow
         source: "qrc:/right_arrow.png"
         z: 10
-        opacity: 0.5
-        visible: false
+        opacity: 0
         anchors.fill: parent
         anchors.margins: gameArea.cellSize
+
+        Behavior on opacity {
+            PropertyAnimation {}
+        }
     }
 
     GameDialog {
@@ -54,7 +57,6 @@ Rectangle {
             if (clickedButtonIndex == 0)
             {
                 continueAfterVictory = true
-                gameArea.createItem()
                 gameArea.createItem()
             }
             else if (clickedButtonIndex == 1)
@@ -88,7 +90,7 @@ Rectangle {
         }
 
         onReleased: {
-            arrow.visible = false
+            arrow.opacity = 0
             game.move(offsetX, offsetY)
             gameArea.updateGeometry()
         }
@@ -98,13 +100,13 @@ Rectangle {
             var deltaY = mouseY - pressedY
             if (Math.abs(deltaX) < gameArea.cellSize / 2 && Math.abs(deltaY) < gameArea.cellSize / 2)
             {
-                arrow.visible = false
+                arrow.opacity = 0
                 offsetX = 0
                 offsetY = 0
                 return
             }
             if (Math.abs(deltaX) > Math.abs(deltaY) * 2) {
-                arrow.visible = true
+                arrow.opacity = 0.5
                 if (deltaX > 0)
                 {
                     offsetX = 1
@@ -117,7 +119,7 @@ Rectangle {
                 }
             }
             else if (Math.abs(deltaY) > Math.abs(deltaX) * 2) {
-                arrow.visible = true
+                arrow.opacity = 0.5
                 if (deltaY > 0)
                 {
                     offsetY = 1
@@ -128,6 +130,11 @@ Rectangle {
                     offsetY = -1
                     arrow.rotation = -90
                 }
+            }
+            else {
+                arrow.opacity = 0
+                offsetX = 0
+                offsetY = 0
             }
         }
     }
@@ -155,7 +162,6 @@ Rectangle {
         continueAfterVictory = false
         game.clear()
         createItem()
-        createItem()
     }
 
     onGameContextPropertyChanged: startNewGame()
@@ -174,14 +180,12 @@ Rectangle {
             return
         }
 
-        // создаем новые элементы
-        createItem()
+        // создаем новый элемент
         createItem()
 
         // проверяем поражение
-        // если было невозможно создать новые элементы на строках выше,
-        // то game.hasErrorCreatingItem, и это означает поражение
-        if (game.hasErrorCreatingItem())
+        // если некуда смещать элементы, то это означает поражение
+        if (!game.canMoveSomewhere())
             defeatDialog.open()
     }
 
@@ -240,12 +244,7 @@ Rectangle {
         }
     }
 
-    onWidthChanged: {
-        if (animationCount == 0)
-            updateGeometryImmediately()
-    }
-
-    onHeightChanged: {
+    onCellSpacingChanged: {
         if (animationCount == 0)
             updateGeometryImmediately()
     }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <QObject>
 #include <QQuickItem>
 #include <QQmlEngine>
@@ -24,27 +25,28 @@ signals:
 public slots:
     QColor getItemColor(int a_power);
     QString getItemText(int a_power);
+    QColor getBackgroundColor();
+    QColor getGridColor();
     void clear();
-    // del
-    bool canMove(QPoint a_movement);
+    bool canMoveSomewhere();
+    bool canMove(const QPoint &a_movement);
     void move(int a_offsetX, int a_offsetY);
     void mergeItems();
     QList<QObject *> getItems();
     QQuickItem *createItem();
-    bool hasErrorCreatingItem();
     bool isVictory();
     void saveResult();
 
 private:
-    QQuickItem *createItem(QPoint a_coords);
-    void setItemCoords(QQuickItem *a_item, QPoint a_coords);
-    QPoint findNextCoords(QPoint a_coords, int a_power, QPoint a_movement);
-    void moveItems(QPoint a_movement);
+    QQuickItem *createItem(const QPoint &a_coords, int a_power);
+    void setItemCoords(QQuickItem *a_item, const QPoint &a_coords);
+    QPoint findNextCoords(QPoint a_coords, int a_power, const QPoint &a_movement);
+    void moveItems(const QPoint &a_movement);
     void moveItems(const std::vector<QPoint> &a_coords, const QPoint &a_movement);
     QQuickItem *getFrontItem(size_t a_cellIndex);
-    QQuickItem *getFrontItem(QPoint a_coords);
+    QQuickItem *getFrontItem(const QPoint &a_coords);
     bool isFrontItem(QQuickItem *a_item); // isCurrentItem
-    std::vector<QQuickItem *> &getCellItems(QPoint a_coords);
+    std::vector<QQuickItem *> &getCellItems(const QPoint &a_coords);
     QPoint getItemCoords(QQuickItem *a_item);
     int getItemPower(QQuickItem *a_item);
     void setItemPower(QQuickItem *a_item, int a_power);
@@ -58,5 +60,4 @@ private:
     std::array<std::vector<QQuickItem *>, 16> m_allItems;
     int m_maxScore = -1;
     int m_score = 0;
-    bool m_errorCreatingItem = false;
 };

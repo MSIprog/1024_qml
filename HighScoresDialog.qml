@@ -4,15 +4,28 @@ import QtQuick.Controls 2.14
 Dialog {
     id: dialog
     modal: true
-    standardButtons: Dialog.Ok
     property alias model: tableView.model
     property var columnWidths: [availableWidth * 0.1, availableWidth * 0.2, availableWidth * 0.7]
+
+    footer: Item {
+        implicitHeight: button.implicitHeight * 1.5
+
+        Button {
+            id: button
+            anchors.centerIn: parent
+            text: "Return to game"
+            icon.source:  "qrc:/grid.png"
+            icon.color: "transparent"
+
+            onClicked: dialog.accept()
+        }
+    }
 
     Column {
         Rectangle {
             width: dialog.availableWidth
             height: headerView.height
-            color: "black"
+            color: game != null ? game.getGridColor() : "black"
 
             Row {
                 id: headerView
@@ -20,7 +33,7 @@ Dialog {
                 bottomPadding: 1
 
                 Repeater {
-                    model: ["N", "Score", "Date"]
+                    model: ["#", "Score", "Date"]
 
                     delegate: Rectangle {
                         width: dialog.columnWidths[index]
@@ -43,7 +56,7 @@ Dialog {
         Rectangle {
             width: dialog.availableWidth
             height: tableView.contentHeight
-            color: "black"
+            color: game != null ? game.getGridColor() : "black"
 
             TableView {
                 id: tableView
@@ -72,6 +85,8 @@ Dialog {
                 ScrollBar.vertical: ScrollBar {
                     policy: ScrollBar.AsNeeded
                 }
+
+                onWidthChanged: forceLayout()
             }
         }
     }

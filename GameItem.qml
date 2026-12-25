@@ -15,7 +15,7 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         color: "white"
-        font.pixelSize: parent.height / 2
+        font.pixelSize: parent.height / 2.5
         text: game != null ? game.getItemText(power) : "?"
     }
 
@@ -23,7 +23,7 @@ Rectangle {
         enabled: animate
 
         SmoothedAnimation {
-            velocity: gameItem.width * 5
+            velocity: gameItem.width * 10
             onRunningChanged: running ? animationStarted() : animationFinished()
         }
     }
@@ -32,7 +32,7 @@ Rectangle {
         enabled: animate
 
         SmoothedAnimation {
-            velocity: gameItem.width * 5
+            velocity: gameItem.width * 10
             onRunningChanged: running ? animationStarted() : animationFinished()
         }
     }
